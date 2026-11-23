@@ -79,5 +79,6 @@ PR: #412 opened "Add retry metrics"
 done: retry metrics shipped, verified locally
 ```
 
-For long write-ups (findings, plans) use the `docket` skill and a separate
-tab; this journal stays one-liners.
+For summaries, findings, plans, and anything the user must decide or approve,
+post a message card with `docket post` (see the `docket` skill); this journal
+stays one-liners.

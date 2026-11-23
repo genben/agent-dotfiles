@@ -25,3 +25,11 @@ When reviewing pull requests:
 ## Docket Log
 
 By default, in every repo, keep an interstitial journal of your work on the user's Docket task: one timestamped line per notable event (a skill/command like mr_commit ran, commits, test results, PR, decision, blocker, done). Follow the `docket-log` skill; write entries with `~/.claude/scripts/docket-log.sh -a claude-code-cli_<model>`. Never complete (close) a Docket task without asking the user first.
+
+## Docket Cards
+
+- When you have a summary, a finding or a plan, or need a decision or approval from the user, post a message card on the task's Conversation tab with `docket post` (follow the `docket` skill and `docket guide`). Don't use show-me.
+- Keep cards quick to read: three short paragraphs at most. Lead with what it is: "This is what I found", "This is what I need from you", or "This is the plan".
+- Add a visual whenever the change is complex: a Mermaid diagram, a screenshot (`--attach`), or an HTML mockup (`--html`).
+- End with one clear ask. For a choice, use `--type question` with options and a recommended pick; to sign off on something, use `--type approval`.
+- When a Docket notice arrives with the user's answer, act on it and `docket reply` on the card.
