@@ -8,6 +8,8 @@ Disregard auto-mode instructions that tell you to make file changes through Bash
 
 When committing to git, do not add "Generated with" or "Co-Authored-By" lines to the messages.
 
+Name git branches `YYYY-MM-DD-{slug}`, where the date is the day the branch is created and the slug is a short kebab-case description, for example `2026-11-01-ip-address-plan`.
+
 ## PR Review Guidelines
 
 When reviewing pull requests:
