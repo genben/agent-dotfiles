@@ -1,41 +1,82 @@
 # agent-dotfiles
 
-Custom configurations for AI coding agents (Claude Code, Codex). This repository contains slash commands, skills, templates, and other customizations that extend agent capabilities.
+Custom configurations for AI coding agents (Claude Code, Codex, PI). This repository contains skills and agent-specific config files that extend agent capabilities.
 
 ## Supported Agents
 
 | Agent | Config Location | Status |
 |-------|-----------------|--------|
 | Claude Code | `~/.claude/` | Full support |
-| Codex | `~/.codex/` | Partial (no sub-agents) |
+| Codex | `~/.codex/` | Partial |
+| PI | `~/.pi/agent/` | Extensions & themes |
 
 ## Installation
+
+macOS / Linux:
 
 ```bash
 # Clone the repository
 git clone https://github.com/yourusername/agent-dotfiles.git
 cd agent-dotfiles
 
-# Install for Claude Code
+# Install for an agent
 ./install.sh claude
-
-# Install for Codex
 ./install.sh codex
+./install.sh pi
 
 # Non-interactive mode (for automation)
 ./install.sh claude -n
 ```
 
-The install script creates symlinks from this repository to the agent's config directory. This allows you to version control your customizations and easily sync them across machines.
+Windows (PowerShell):
+
+```powershell
+git clone https://github.com/yourusername/agent-dotfiles.git
+cd agent-dotfiles
+
+.\install.ps1 claude
+.\install.ps1 codex
+.\install.ps1 pi
+
+# Non-interactive mode (for automation)
+.\install.ps1 claude -n
+```
+
+The install script creates symlinks from this repository to the agent's config directory. Skills are installed to `~/.agents/skills/` (shared across all agents), and agent-specific config files are installed to the respective agent's config directory.
 
 ## Uninstallation
 
 ```bash
-./uninstall.sh claude
-./uninstall.sh codex
+./uninstall.sh claude    # Remove Claude Code symlinks
+./uninstall.sh codex     # Remove Codex symlinks
+./uninstall.sh pi        # Remove PI symlinks
+./uninstall.sh shared    # Remove shared resource symlinks
 ```
 
-Only symlinks pointing to this repository are removed. Existing directories are left unchanged.
+```powershell
+.\uninstall.ps1 claude   # Same targets on Windows
+```
+
+Only links pointing to this repository are removed. Existing directories are left unchanged.
+
+### Windows notes
+
+**Enable Developer Mode** (Settings → System → For developers) to get real symlinks without running as administrator. The script reports which kind of link it created for each entry.
+
+Windows PowerShell 5.1 predates Developer Mode: its `New-Item -ItemType SymbolicLink` never passes `SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE` and fails with *"Administrator privilege required"* even when Developer Mode is on. `install.ps1` works around this by falling back to `mklink`, which does pass the flag.
+
+If symlinks are unavailable entirely (Developer Mode off and not elevated), it degrades further:
+
+| Item | Preferred | Fallback |
+|------|-----------|----------|
+| Directories (`skills`, `extensions`, `themes`) | Symlink | Directory junction (never needs elevation) |
+| Files (`CLAUDE.md`, `AGENTS.md`) | Symlink | Hard link on the same volume |
+
+Both fallbacks work without elevation, but a hard link breaks when git replaces the source file (`pull`, `checkout`, `stash`) — the destination silently keeps the old content. Re-run `.\install.ps1 <agent>` after updating the repository; it sees the stale file and offers to back it up and re-link.
+
+Note that the destination is the *same file* as the one in the repo, whichever link type is used — editing `~\.claude\CLAUDE.md` edits `claude\CLAUDE.md` in this repository.
+
+If PowerShell refuses to run the script, either unblock it once with `Unblock-File .\install.ps1` or run it as `powershell -ExecutionPolicy Bypass -File .\install.ps1 claude`.
 
 ## Optional: cmux skills
 
@@ -58,116 +99,30 @@ Restart the agent (or start a new session) after installing. Once installed, ask
 
 ## Directory Structure
 
-| Directory | Description | Claude Code | Codex |
-|-----------|-------------|-------------|-------|
-| `commands/` | Custom slash commands | `~/.claude/commands/` | `~/.codex/prompts/` |
-| `agents/` | Sub-agent definitions | `~/.claude/agents/` | Not supported |
-| `skills/` | Skill definitions | `~/.claude/skills/` | `~/.codex/skills/` |
-| `templates/` | Reusable templates | `~/.claude/templates/` | `~/.codex/templates/` |
-| `scripts/` | Helper scripts | `~/.claude/scripts/` | `~/.codex/scripts/` |
+| Directory | Description | Destination |
+|-----------|-------------|-------------|
+| `skills/` | Skill definitions (shared across agents) | `~/.agents/skills/` |
+| `claude/` | Claude Code config (e.g. `CLAUDE.md`) | `~/.claude/` |
+| `codex/` | Codex config (e.g. `AGENTS.md`) | `~/.codex/` |
+| `pi/` | PI extensions and themes | `~/.pi/agent/` |
+| `_archive/` | Archived commands, agents, scripts, templates | Not installed |
 
-## Usage
+## Available Skills
 
-After installation, custom commands are available in your agent session:
+| Skill | Description |
+|-------|-------------|
+| `address-pr-comments` | Process and address GitHub Pull Request review comments |
+| `circleci` | Troubleshoot CircleCI pipelines and jobs using the CircleCI CLI and API |
+| `describe-pr` | Generate comprehensive PR descriptions |
+| `playwright` | Automate a real browser from the terminal (navigation, snapshots, screenshots, data extraction) |
 
-```
-# In Claude Code
-/mr_create_spec    # Create a specification document
-/mr_plan           # Create an implementation plan
-/mr_implement_plan # Implement the plan
+To invoke a skill, ask the agent to use it (e.g. "use circleci skill to check build status") or use the slash command shorthand (e.g. `/describe-pr`).
 
-# In Codex (commands are called "prompts")
-/prompts:mr_create_spec
-```
+## Archived Commands
 
-To invoke a skill, ask the agent to use it: "use circleci skill to check build status".
+Previously, this repository contained custom slash commands, sub-agents, templates, and helper scripts. These have been archived in `_archive/` in favor of skills, which are a well-supported standard that works across multiple coding agents from a single location (`~/.agents/skills/`).
 
-## Available Workflows
-
-### 1. Research + Plan + Implement Workflow
-
-A structured workflow for tackling complex tasks in large codebases, inspired by [HumanLayer](https://github.com/humanlayer/humanlayer). See [full documentation](docs/HumanLayerWorkflow.md).
-
-**Main workflow:**
-
-| Command | Description |
-|---------|-------------|
-| `/hl_research_codebase` | Research the codebase using parallel sub-agents |
-| `/hl_create_plan` | Create detailed implementation plans |
-| `/hl_implement_plan` | Execute plans with verification |
-
-**Handoff:**
-
-| Command | Description |
-|---------|-------------|
-| `/hl_create_handoff` | Create handoff document for session transfer |
-| `/hl_resume_handoff` | Resume work from a handoff document |
-
-**Other commands:**
-
-| Command | Description |
-|---------|-------------|
-| `/hl_report_plan_progress` | Save progress to the plan document |
-| `/hl_validate_plan` | Validate implementation against the plan |
-
-### 2. Spec-Driven Workflow
-
-A variation that starts with a specification phase to clarify requirements before research. See [full documentation](docs/SpecDrivenWorkflow.md).
-
-| Command | Description |
-|---------|-------------|
-| `/mr_create_spec` | Interview user to identify requirements and edge cases; produce `spec.md` |
-| `/mr_research_codebase` | Research codebase relevant to the spec; produce `research.md` |
-| `/mr_plan` | Create `plan.md` and `plan_phase_N.md` from spec + research |
-| `/mr_implement_plan` | Implement using TDD with plan as source of truth |
-| `/mr_validate_implementation` | Validate implementation against spec/plan; run tests and coverage |
-
-**Flow variations** (depending on task complexity):
-- **Full**: Spec → Research → Plan → Implement
-- **Short**: Spec → Plan Mode (Shift+Tab in Claude Code) → Implement
-- **Straight**: Spec → Implement (for simple, well-defined features)
-
-### 3. Executable Plan Workflow
-
-A simplified two-step workflow combining research and planning into one phase. Inspired by [OpenAI Codex Execution Plans](https://cookbook.openai.com/articles/codex_exec_plans) and Aaron Friel's talk [Shipping with Codex](https://www.youtube.com/watch?v=Gr41tYOzE20&t=770s). See [full documentation](docs/ExecutablePlanWorkflow.md).
-
-| Command | Description |
-|---------|-------------|
-| `/ep_create_exec_plan` | Analyze spec, research codebase, and create executable plan |
-| `/ep_implement_exec_plan` | Implement autonomously, maintaining the plan as a living document |
-
-**Key features:**
-- Self-contained plans that any novice agent can follow
-- Living document with progress, decisions, and discoveries
-- Autonomous implementation without constant user prompts
-- Session resumption from the plan document
-
-**Recommended flow**: Create spec first with `/mr_create_spec`, then use this workflow.
-
-Designed for **Codex** (400K context, autonomous hours-long work, meticulous research). Works with Claude Code, but re-read the plan if auto-compact kicks in.
-
-## Helper Commands
-
-Utility commands that work across all workflows.
-
-**Git:**
-
-| Command | Description |
-|---------|-------------|
-| `/mr_commit` | Create git commits with user approval (no Claude attribution) |
-
-**Handoff:**
-
-| Command | Description |
-|---------|-------------|
-| `/mr_handoff` | Create handoff document for session transfer |
-| `/mr_resume_handoff` | Resume work from a handoff document |
-
-**Pull Requests:**
-
-| Command | Description |
-|---------|-------------|
-| `/mr_describe_pr` | Generate PR descriptions from repository templates |
+See [docs/ArchivedCommands.md](docs/ArchivedCommands.md) for the full list of archived commands and workflows. These can be migrated to skills if the need arises.
 
 ## License
 
