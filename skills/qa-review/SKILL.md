@@ -33,6 +33,12 @@ Every pass needs all five:
 
 For a revert-based measurement (mutation, or a regression test that must fail on the pre-fix code), make sure each step runs the source on disk. In Python, purge `__pycache__` between steps (`find . -name '__pycache__' -type d -prune -exec rm -rf {} +`) or use a worktree per step: a same-length edit restored within one mtime tick keeps stale bytecode. Discard a contaminated run; don't report its counts.
 
+For a guard with several clauses (`a && b && c`), mutate each clause on its own and show each mutation fails its own test. Breaking the whole condition proves only that the condition exists. A surviving mutant you can't kill by a constructed case is a finding, not proof the case is unreachable. A test that ties docs to code must first assert that both sides exist, so an empty capture fails instead of passing.
+
+A claim about an external system (an API, an export format, a CLI's output) needs a live measurement, not a docstring. Before you trust your own probe, predict its control result and check it.
+
+Two passes in trees that share one environment are one measurement. Run the suite under the CI environment too (for example `TZ=UTC` when CI runs in UTC). A green CI check counts only when the run's `head_sha` equals the branch tip.
+
 ## What to try
 
 Security guardrails first. Then pick what fits the change:
@@ -47,6 +53,7 @@ Security guardrails first. Then pick what fits the change:
 - **Neighbors**: callers, companion tools and anything that reads the output or shares the files it writes.
 - **Bash**: quoting, word splitting, globbing, exit codes, shellcheck.
 - **Prompts and agent definitions**: unclear instructions, scope, tool access, prompt-injection surface.
+- **Silent continuation**: of every skip, `continue`, bare `except`, generic error mapping and default-limit query, ask whether it tells "nothing found" from "could not look". If both give the same output, that's the bug. Read a write back from the surface you wrote, never from a mirror or cache of it.
 - **Exploratory**: unscripted poking where nobody guarded.
 - **Regression**: re-run earlier tests after every fix.
 
