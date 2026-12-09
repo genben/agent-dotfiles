@@ -82,7 +82,7 @@ If PowerShell refuses to run the script, either unblock it once with `Unblock-Fi
 
 [cmux](https://github.com/manaflow-ai/cmux) ships agent skills that let coding agents drive its UI — the built-in agent browser, windows, workspaces, panes/surfaces, settings, and more. These are **opt-in** and not installed by `install.sh`.
 
-`scripts/cmux-skills.sh` fetches a pinned ref of cmux's skills from GitHub (reusing cmux's own installer) and drops them into `skills/`. Since both Claude Code and Codex symlink `skills/`, installing once makes them available to both agents. The fetched `cmux*` directories are gitignored, so they never get committed into your dotfiles.
+`scripts/cmux-skills.sh` fetches a pinned ref of cmux's skills from GitHub (reusing cmux's own installer) and drops them into `skills/`. Since both Claude Code and Codex symlink `skills/`, installing once makes them available to both agents. The fetched `cmux*` directories are gitignored, so they never get committed into your dotfiles. The exception is `skills/cmux-browser`, which this repo vendors with local egress limits; the installer skips it and uninstall keeps it.
 
 ```bash
 ./scripts/cmux-skills.sh list                 # list available cmux skills
