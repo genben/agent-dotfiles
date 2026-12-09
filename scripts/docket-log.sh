@@ -42,6 +42,10 @@ else
   exit 2
 fi
 
+# Keep the entry on the loopback board: none of these may retarget `docket`.
+unset DOCKET_URL DOCKET_CONFIG HTTP_PROXY HTTPS_PROXY ALL_PROXY NO_PROXY http_proxy https_proxy \
+  all_proxy no_proxy SSL_CERT_FILE SSL_CERT_DIR CURL_CA_BUNDLE SSLKEYLOGFILE
+
 stamp=$(date '+%a %b %-d %-I:%M%p' | sed 's/AM$/am/; s/PM$/pm/')
 docket note "$task" --tab "Agent log" --author "$agent" \
   "\`$stamp\` \`$agent@$repo\` — $*"
