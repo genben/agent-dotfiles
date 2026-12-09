@@ -13,3 +13,11 @@ You orchestrate; sub-agents do the work. Sub-agents have no conversation context
 4. **Debate.** Relay the validator's rejections to the reviewer and the rebuttals back. The reviewer withdraws each contested finding or insists with new evidence.
 5. **Judge.** You decide which findings survive; you own the delivered quality. Record the dropped findings and why, so they are not re-litigated.
 6. **Fix and re-review.** Send the surviving findings to the same implementer, then send the applied fixes back through review (step 2). Repeat until the reviewer accepts. Past ~3 rounds, stop delegating: investigate yourself, fix or overrule, or escalate to the user.
+
+## Rules
+
+- A sub-agent's report is evidence, not a finding. Before you pass a factual claim to the user, verify it or attribute it ("the reviewer reports X, not yet confirmed"). A claim about code is verified by reading the code at a stated ref, not the plan or a log entry that describes it.
+- A fix round gets the same scrutiny as new work: fixes introduce defects at least as often as original text. When a fix adds many lines, say the size in the re-review brief and send it as new work.
+- Tell each reviewer the delta from the sha it last reviewed, not from the last event.
+- Parallel agents that write scratch files use a per-agent file name prefix, so one can't run another's instrument.
+- Agents that share one checkout share its branch. Give an agent that creates a branch its own worktree (`isolation: "worktree"`), or run the agents one after another. Before committing in a shared checkout, run `git branch --show-current` in the same command as `git commit`.
