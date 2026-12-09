@@ -6,21 +6,21 @@ Manage cookies, localStorage, sessionStorage, and browser storage state.
 
 Save and restore complete browser state including cookies and storage.
 
+> Never save state or export cookies into a repo checkout or the current directory: write them under `$TMPDIR` and delete them when you're done (see Limits in [SKILL.md](../SKILL.md)).
+
 ### Save Storage State
 
 ```bash
-# Save to auto-generated filename (storage-state-{timestamp}.json)
-playwright-cli state-save
-
-# Save to specific filename
-playwright-cli state-save my-auth-state.json
+# Always pass a path outside the checkout; with no path, the file lands
+# in the current directory, which isn't approved
+playwright-cli state-save "$TMPDIR/pw-state.json"
 ```
 
 ### Restore Storage State
 
 ```bash
 # Load storage state from file
-playwright-cli state-load my-auth-state.json
+playwright-cli state-load "$TMPDIR/pw-state.json"
 
 # Reload page to apply cookies
 playwright-cli open https://example.com
@@ -86,13 +86,13 @@ playwright-cli cookie-get session_id
 
 ```bash
 # Basic cookie
-playwright-cli cookie-set session abc123
+playwright-cli cookie-set theme dark
 
 # Cookie with options
-playwright-cli cookie-set session abc123 --domain=example.com --path=/ --httpOnly --secure --sameSite=Lax
+playwright-cli cookie-set theme dark --domain=example.com --path=/ --httpOnly --secure --sameSite=Lax
 
 # Cookie with expiration (Unix timestamp)
-playwright-cli cookie-set remember_me token123 --expires=1893456000
+playwright-cli cookie-set banner_dismissed 1 --expires=1893456000
 ```
 
 ### Delete a Cookie
@@ -232,20 +232,19 @@ playwright-cli run-code "async page => {
 ### Authentication State Reuse
 
 ```bash
-# Step 1: Login and save state
-playwright-cli open https://app.example.com/login
-playwright-cli snapshot
-playwright-cli fill e1 "user@example.com"
-playwright-cli fill e2 "password123"
-playwright-cli click e3
+# Only for a system Timothy named in the prompt.
+# Step 1: Timothy signs in; you never type the credentials
+playwright-cli open --headed https://app.example.com/login
+# Ask Timothy to sign in in the browser window, and wait until Timothy says it's done.
 
-# Save the authenticated state
-playwright-cli state-save auth.json
+# Save the authenticated state outside the checkout
+playwright-cli state-save "$TMPDIR/pw-auth.json"
 
 # Step 2: Later, restore state and skip login
-playwright-cli state-load auth.json
+playwright-cli state-load "$TMPDIR/pw-auth.json"
 playwright-cli open https://app.example.com/dashboard
-# Already logged in!
+# Already logged in. Delete the file when the task is done:
+rm -f "$TMPDIR/pw-auth.json"
 ```
 
 ### Save and Restore Roundtrip
@@ -256,20 +255,19 @@ playwright-cli open https://example.com
 playwright-cli eval "() => { document.cookie = 'session=abc123'; localStorage.setItem('user', 'john'); }"
 
 # Save state to file
-playwright-cli state-save my-session.json
+playwright-cli state-save "$TMPDIR/pw-session.json"
 
 # ... later, in a new session ...
 
 # Restore state
-playwright-cli state-load my-session.json
+playwright-cli state-load "$TMPDIR/pw-session.json"
 playwright-cli open https://example.com
 # Cookies and localStorage are restored!
 ```
 
 ## Security Notes
 
-- Never commit storage state files containing auth tokens
-- Add `*.auth-state.json` to `.gitignore`
+- Never write storage state files or cookie exports into a repo checkout or the current directory; use `$TMPDIR`
 - Delete state files after automation completes
-- Use environment variables for sensitive data
+- Never type a credential, from an environment variable or anywhere else; Timothy signs in in the browser window
 - By default, sessions run in-memory mode which is safer for sensitive operations

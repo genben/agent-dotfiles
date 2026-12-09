@@ -17,7 +17,7 @@ cmux uses isolated browser contexts per surface. Treat each browser surface as i
 
 ```bash
 # session A
-cmux browser open https://app.example.com/login --json
+cmux browser open http://localhost:3000 --json
 # -> surface:7
 
 # session B
@@ -41,13 +41,13 @@ Each surface has independent:
 ### Save State
 
 ```bash
-cmux browser surface:7 state save /tmp/auth-state.json
+cmux browser surface:7 state save "$TMPDIR/cmux-auth-state.json"
 ```
 
 ### Load State
 
 ```bash
-cmux browser surface:8 state load /tmp/auth-state.json
+cmux browser surface:8 state load "$TMPDIR/cmux-auth-state.json"
 cmux browser surface:8 goto https://app.example.com/dashboard
 ```
 
@@ -57,16 +57,18 @@ cmux browser surface:8 goto https://app.example.com/dashboard
 
 ```bash
 cmux browser open https://app.example.com/login --json
-# login on surface:7 ...
-cmux browser surface:7 state save /tmp/auth.json
+# Timothy signs in on surface:7; you never type the credentials
+cmux browser surface:7 state save "$TMPDIR/cmux-auth.json"
 
 cmux browser open https://app.example.com --json
 # assume surface:8
-cmux browser surface:8 state load /tmp/auth.json
+cmux browser surface:8 state load "$TMPDIR/cmux-auth.json"
 cmux browser surface:8 goto https://app.example.com/dashboard
 ```
 
 ### Parallel Multi-Site Tasks
+
+Only sites that Timothy named in the prompt.
 
 ```bash
 cmux browser open https://site-a.example --json
@@ -83,12 +85,12 @@ cmux browser surface:13 get text body > /tmp/c.txt
 ```bash
 cmux close-surface --surface surface:7
 cmux close-surface --surface surface:8
-rm -f /tmp/auth-state.json
+rm -f "$TMPDIR/cmux-auth-state.json" "$TMPDIR/cmux-auth.json"
 ```
 
 ## Best Practices
 
 1. Name/log surfaces in your script output so actions stay attributable.
 2. Keep one task per surface to avoid ref churn.
-3. Save state after successful auth milestones.
+3. Save state under `$TMPDIR` after Timothy signs in, and delete it when done.
 4. Re-snapshot after switching tabs/pages inside a surface.

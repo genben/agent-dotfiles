@@ -7,15 +7,15 @@ Run multiple isolated browser sessions concurrently with state persistence.
 Use `-s` flag to isolate browser contexts:
 
 ```bash
-# Browser 1: Authentication flow
-playwright-cli -s=auth open https://app.example.com/login
+# Browser 1: the local app
+playwright-cli -s=app open http://localhost:3000
 
-# Browser 2: Public browsing (separate cookies, storage)
-playwright-cli -s=public open https://example.com
+# Browser 2: the docs site Timothy named (separate cookies, storage)
+playwright-cli -s=docs open https://docs.example.com
 
 # Commands are isolated by browser session
-playwright-cli -s=auth fill e1 "user@example.com"
-playwright-cli -s=public snapshot
+playwright-cli -s=app fill e1 "jane@example.com"
+playwright-cli -s=docs snapshot
 ```
 
 ## Browser Session Isolation Properties
@@ -62,6 +62,8 @@ playwright-cli open example.com  # Uses "mysession" automatically
 
 ### Concurrent Scraping
 
+Only sites that Timothy named in the prompt.
+
 ```bash
 #!/bin/bash
 # Scrape multiple sites concurrently
@@ -93,73 +95,9 @@ playwright-cli -s=variant-a screenshot
 playwright-cli -s=variant-b screenshot
 ```
 
-### Persistent Profile
+### Not approved: persistent profiles and attaching
 
-By default, browser profile is kept in memory only. Use `--persistent` flag on `open` to persist the browser profile to disk:
-
-```bash
-# Use persistent profile (auto-generated location)
-playwright-cli open https://example.com --persistent
-
-# Use persistent profile with custom directory
-playwright-cli open https://example.com --profile=/path/to/profile
-```
-
-## Attaching to a Running Browser
-
-Use `attach` to connect to a browser that is already running, instead of launching a new one.
-
-### Attach by channel name
-
-Connect to a running Chrome or Edge instance by its channel name. The browser must have remote debugging enabled — navigate to `chrome://inspect/#remote-debugging` in the target browser and check "Allow remote debugging for this browser instance".
-
-```bash
-# Attach to Chrome
-playwright-cli attach --cdp=chrome
-
-# Attach to Chrome Canary
-playwright-cli attach --cdp=chrome-canary
-
-# Attach to Microsoft Edge
-playwright-cli attach --cdp=msedge
-
-# Attach to Edge Dev
-playwright-cli attach --cdp=msedge-dev
-```
-
-Supported channels: `chrome`, `chrome-beta`, `chrome-dev`, `chrome-canary`, `msedge`, `msedge-beta`, `msedge-dev`, `msedge-canary`.
-
-When `--session` is not provided, the session is named after the channel (e.g. `--cdp=msedge` creates a session called `msedge`), so parallel attaches to Chrome and Edge don't collide on `default`. Pass `--session=<name>` to override.
-
-### Attach via CDP endpoint
-
-Connect to a browser that exposes a Chrome DevTools Protocol endpoint:
-
-```bash
-playwright-cli attach --cdp=http://localhost:9222
-```
-
-### Attach via browser extension
-
-Connect to a browser with the Playwright extension installed:
-
-```bash
-playwright-cli attach --extension
-```
-
-### Detach
-
-Tear down an attached session without affecting the external browser:
-
-```bash
-# Detach the default attached session
-playwright-cli detach
-
-# Detach a specific attached session
-playwright-cli -s=msedge detach
-```
-
-`detach` only works on sessions created via `attach`. For sessions created via `open`, use `close`.
+`open --persistent`, `open --profile`, `attach --cdp` and `attach --extension` aren't approved (see Limits in [SKILL.md](../SKILL.md)). They keep sign-ins on disk or drive Timothy's own browser and its sign-ins. Sessions keep their profile in memory. Attaching to a Playwright test session (`attach tw-…`, see [playwright-tests.md](playwright-tests.md)) is fine; tear it down with `playwright-cli detach`.
 
 ## Default Browser Session
 
@@ -186,8 +124,6 @@ playwright-cli open https://example.com --browser=firefox
 # Open in headed mode
 playwright-cli open https://example.com --headed
 
-# Open with persistent profile
-playwright-cli open https://example.com --persistent
 ```
 
 ## Best Practices
@@ -196,18 +132,18 @@ playwright-cli open https://example.com --persistent
 
 ```bash
 # GOOD: Clear purpose
-playwright-cli -s=github-auth open https://github.com
+playwright-cli -s=app-review open http://localhost:3000
 playwright-cli -s=docs-scrape open https://docs.example.com
 
 # AVOID: Generic names
-playwright-cli -s=s1 open https://github.com
+playwright-cli -s=s1 open http://localhost:3000
 ```
 
 ### 2. Always Clean Up
 
 ```bash
 # Stop browsers when done
-playwright-cli -s=auth close
+playwright-cli -s=app-review close
 playwright-cli -s=scrape close
 
 # Or stop all at once

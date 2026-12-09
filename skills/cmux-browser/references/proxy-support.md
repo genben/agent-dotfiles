@@ -29,6 +29,8 @@ Why: WKWebView does not provide CDP-style per-context proxy controls equivalent 
 
 ## Verification
 
+Run this only when Timothy asks for a proxy check and names the IP-echo site.
+
 ```bash
 cmux browser open https://httpbin.org/ip --json
 cmux browser surface:7 get text body

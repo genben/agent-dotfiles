@@ -39,8 +39,8 @@ cmux browser surface:7 snapshot --interactive --compact --max-depth 3
 
 ```bash
 cmux browser surface:7 click e6
-cmux browser surface:7 fill e10 "user@example.com"
-cmux browser surface:7 fill e11 "password123"
+cmux browser surface:7 fill e10 "Jane Doe"
+cmux browser surface:7 fill e11 "jane@example.com"
 cmux browser surface:7 click e12
 ```
 
