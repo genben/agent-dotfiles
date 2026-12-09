@@ -3,6 +3,8 @@
 # Optional cmux skills fetched on demand by scripts/cmux-skills.sh (opt-in, not vendored)
 skills/cmux
 skills/cmux-*
+# cmux-browser is vendored with local egress limits (Docket #3432); the installer skips it
+!skills/cmux-browser/
 skills/docket/
 # show-me skill install writes here through the ~/.claude/skills and ~/.agents/skills symlinks
 skills/show-me/

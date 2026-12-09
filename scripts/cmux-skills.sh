@@ -14,7 +14,8 @@
 #
 # These skills are NOT installed by install.sh — they are strictly opt-in.
 # The installed cmux* skill dirs are gitignored so they never get committed
-# into your dotfiles.
+# into your dotfiles, except the vendored ones in VENDORED_SKILLS: this repo
+# keeps those with local edits, and install and uninstall leave them alone.
 #
 # Usage:
 #   scripts/cmux-skills.sh list                 # list available cmux skills
@@ -35,6 +36,18 @@ CMUX_SKILLS_URL="https://raw.githubusercontent.com/manaflow-ai/cmux/${CMUX_REF}/
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 DEST_DIR="$REPO_DIR/skills"
+
+# Skills this repo vendors with local edits (cmux-browser carries the browser
+# egress limits, Docket #3432). Install never overwrites them; uninstall keeps them.
+VENDORED_SKILLS=(cmux-browser)
+
+is_vendored() {
+    local name="$1" v
+    for v in "${VENDORED_SKILLS[@]}"; do
+        [[ "$name" == "$v" ]] && return 0
+    done
+    return 1
+}
 
 # Colors (disabled if not a terminal)
 if [[ -t 1 ]]; then
@@ -86,7 +99,23 @@ cmd_list() {
 cmd_install() {
     mkdir -p "$DEST_DIR"
     echo -e "${BOLD}Installing cmux skills (ref: ${CMUX_REF}) into ${DEST_DIR}...${NC}"
-    run_cmux_skills --ref "$CMUX_REF" --dest "$DEST_DIR" "$@"
+    # Install into a scratch dir first, then copy over everything except the
+    # vendored skills, so a reinstall can't replace their reviewed text.
+    local dir name
+    CMUX_TMP_DIR="$(mktemp -d)"
+    trap 'rm -rf "$CMUX_TMP_DIR"' EXIT
+    run_cmux_skills --ref "$CMUX_REF" --dest "$CMUX_TMP_DIR" "$@"
+    shopt -s nullglob
+    for dir in "$CMUX_TMP_DIR"/*/; do
+        name="$(basename "$dir")"
+        if is_vendored "$name"; then
+            echo -e "  ${YELLOW}[SKIPPED]${NC} $name (vendored in this repo)"
+            continue
+        fi
+        rm -rf "${DEST_DIR:?}/$name"
+        cp -R "$dir" "$DEST_DIR/$name"
+    done
+    shopt -u nullglob
     echo ""
     echo -e "${GREEN}Done.${NC} Restart Claude Code / Codex (or start a new session) to pick them up."
 }
@@ -96,6 +125,10 @@ cmd_uninstall() {
     local removed=0
     for dir in "$DEST_DIR"/cmux "$DEST_DIR"/cmux-*; do
         [[ -d "$dir" ]] || continue
+        if is_vendored "$(basename "$dir")"; then
+            echo -e "  ${BLUE}[KEPT]${NC} $(basename "$dir") (vendored in this repo)"
+            continue
+        fi
         rm -rf "$dir"
         echo -e "  ${YELLOW}[REMOVED]${NC} $(basename "$dir")"
         removed=$((removed + 1))
